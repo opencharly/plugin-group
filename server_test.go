@@ -46,7 +46,11 @@ func run(t *testing.T, trials []trial) {
 	plugin := plugintest.Start(t, "./cmd/serve", venue)
 	for _, c := range trials {
 		said, passed, failed := ask(t, plugin, c.name, c.with)
-		if failed != "" || passed != (c.want == "") || !strings.Contains(said, c.want) {
+		if strings.HasPrefix(c.want, "unavailable: ") {
+			if !strings.HasPrefix(failed, c.want) {
+				t.Errorf("%s %v: %q, error %q; want error %q", c.name, c.with, said, failed, c.want)
+			}
+		} else if failed != "" || passed != (c.want == "") || !strings.Contains(said, c.want) {
 			t.Errorf("%s %v: %q, error %q; want %q", c.name, c.with, said, failed, c.want)
 		}
 		for _, asked := range venue.Asked() {
@@ -66,11 +70,11 @@ func TestThePluginSeesTheGroupsOfTheVenue(t *testing.T) {
 		{"0", check{}, "there is no group 0"}, // it is root's number
 		{"--help", check{"present": false}, ""},
 		{"root", check{"user": []string{"root", "nobody"}}, "user: nobody is not in it"},
-		{"root", check{"user": []string{"charly-absent"}}, "user: charly-absent is not in it"},
+		{"root", check{"user": []string{"charly-absent"}}, "unavailable: root: user charly-absent: id exit status "},
 		{"charly-absent", check{}, "there is no group charly-absent"},
 		{"charly-absent", check{"present": false}, ""},
 		{"charly-absent; echo a:x:1:", check{"present": false}, ""}, // a name is never a command
-		{"root", check{"user": []string{"nobody; echo root"}}, "is not in it"},
+		{"root", check{"user": []string{"nobody; echo root"}}, "unavailable: root: user nobody; echo root: id exit status "},
 	})
 }
 
@@ -111,6 +115,12 @@ func TestThePluginAnswersAnErrorWhenNothingWasSeen(t *testing.T) {
 		programs(t, map[string]string{"getent": getent})
 		if said, _, failed := ask(t, plugin, "a", absent); !strings.HasPrefix(failed, "unavailable: a: ") {
 			t.Errorf("%s: %q, error %q", getent, said, failed)
+		}
+	}
+	for why, id := range map[string]string{"no id": "exit 127", "no such account": "echo \"id: 'app': no such user\" >&2; exit 1", "nss failure": "exit 4"} {
+		programs(t, map[string]string{"getent": "echo render:x:105:", "id": id})
+		if said, _, failed := ask(t, plugin, "render", check{"user": []string{"app"}}); !strings.HasPrefix(failed, "unavailable: render: user app: id exit status ") {
+			t.Errorf("%s: %q, error %q", why, said, failed)
 		}
 	}
 }

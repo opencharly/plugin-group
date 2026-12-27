@@ -63,12 +63,16 @@ func observe(ctx context.Context, check *sdk.VerbCheck, in params.GroupCheck) (s
 	// The list getent prints lacks the accounts whose primary group this is, so each account is asked.
 	// The name of a group may have a space, so each ends with a NUL.
 	for _, user := range in.User {
-		stdout, stderr, _, err := check.Run(ctx, "id -nGz -- "+shellquote.ShellQuote(string(user)))
+		stdout, stderr, exit, err := check.Run(ctx, "id -nGz -- "+shellquote.ShellQuote(string(user)))
 		if err != nil {
 			return spec.CheckOutput{}, err
 		}
+		// id exits non-zero for an account it cannot find or a call it cannot answer; that is no membership answer.
+		if exit != 0 {
+			return spec.CheckOutput{}, callerror.Errorf("unavailable", "%s: user %s: id exit status %d: %s", in.Name, user, exit, strings.TrimSpace(stdout+stderr))
+		}
 		if groups := strings.Split(stdout, "\x00"); !slices.Contains(groups, string(in.Name)) {
-			return kit.Failf("%s: user: %s is not in it: %s", seen, user, strings.TrimSpace(strings.Join(groups, " ")+stderr)), nil
+			return kit.Failf("%s: user: %s is not in it: %s", seen, user, strings.TrimSpace(strings.Join(groups, " "))), nil
 		}
 	}
 	return kit.Observe(seen), nil

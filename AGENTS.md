@@ -13,7 +13,7 @@
 
 ## A question that was not answered is an error
 
-*Enforces: C3 (D-ROLE-5, D-VENUE-5).* **When:** you change how the verb looks at a group. **Do:** call a group
+*Enforces: C3 (D-LAW-5, D-ROLE-5, D-VENUE-5).* **When:** you change how the verb looks at a group. **Do:** call a group
 absent only when `getent` ends with 2, its answer for "not found", and answer every other failure as an error. Ask
 `id` whether an account is in the group, because the list `getent` prints lacks the accounts whose primary group
 it is. **Done when:** `TestThePluginSeesTheGroupsOfTheVenue` and
