@@ -105,7 +105,7 @@ func TestThePluginAnswersAnErrorWhenNothingWasSeen(t *testing.T) {
 		}
 	}
 	closed := plugintest.Start(t, "./cmd/serve", plugintest.NewVenue("venue shell does not serve exec"))
-	if said, _, failed := ask(t, closed, "a", absent); !strings.HasPrefix(failed, "denied: ") {
+	if said, _, failed := ask(t, closed, "a", absent); !strings.HasPrefix(failed, "invalid: ") {
 		t.Errorf("without exec: %q, error %q", said, failed)
 	}
 	if seen, failed := plugintest.Check(t.Context(), t, closed, "port", check{"name": "a"}, nil); !strings.HasPrefix(failed, "invalid: ") {
