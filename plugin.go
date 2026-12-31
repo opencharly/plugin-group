@@ -1,9 +1,8 @@
 // Package group is the `group` check verb: it observes whether a group exists where the check runs, its number,
-// and who is in it (D-VERB-6).
+// and who is in it (D-GROUP-1).
 //
 // One server serves it in both places a plugin runs: core calls NewServer in its own process for
-// the copy its binary carries, and cmd/serve starts the same server as a process of its own
-// (D-CORE-4, D-PROTO-3).
+// the copy its binary carries, and cmd/serve starts the same server as a process of its own.
 package group
 
 import (
